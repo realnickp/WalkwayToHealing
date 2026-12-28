@@ -5,6 +5,11 @@ import { Calendar, Clock, ArrowLeft, Tag } from 'lucide-react'
 import { getAllSlugs, getPostBySlug } from '@/lib/blog'
 import { siteConfig } from '@/config/site'
 
+// Posts credited to a person get a Person byline that links to the page about them.
+const PEOPLE: Record<string, { role: string; url: string }> = {
+  'Troy Pritt': { role: 'Chief Executive Officer', url: '/about/team' },
+}
+
 interface Props {
   params: Promise<{ slug: string }>
 }
@@ -119,6 +124,7 @@ export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params
   const post = getPostBySlug(slug)
   if (!post) notFound()
+  const person = PEOPLE[post.author]
 
   const articleSchema = {
     '@context': 'https://schema.org',
@@ -127,11 +133,19 @@ export default async function BlogPostPage({ params }: Props) {
     description: post.description,
     datePublished: post.publishedAt,
     dateModified: post.updatedAt || post.publishedAt,
-    author: {
-      '@type': 'Organization',
-      name: post.author,
-      url: siteConfig.url,
-    },
+    author: person
+      ? {
+          '@type': 'Person',
+          name: post.author,
+          jobTitle: person.role,
+          url: `${siteConfig.url}${person.url}`,
+          worksFor: { '@type': 'Organization', name: siteConfig.name, url: siteConfig.url },
+        }
+      : {
+          '@type': 'Organization',
+          name: post.author,
+          url: siteConfig.url,
+        },
     publisher: {
       '@type': 'Organization',
       name: siteConfig.name,
@@ -201,6 +215,15 @@ export default async function BlogPostPage({ params }: Props) {
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">
               {post.title}
             </h1>
+            {person && (
+              <p className="text-primary-200 text-sm mt-4">
+                Written by{' '}
+                <Link href={person.url} className="text-white font-semibold underline underline-offset-2">
+                  {post.author}
+                </Link>
+                , {person.role}
+              </p>
+            )}
           </div>
         </div>
 
