@@ -77,6 +77,16 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Pages that show or collect patient information never tell the next
+      // page (or any outside site) that the visitor came from them.
+      {
+        source: '/intake/:path*',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
+      {
+        source: '/dashboard/:path*',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
     ]
   },
 }

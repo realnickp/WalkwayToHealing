@@ -1,6 +1,7 @@
 'use server'
 
 import { createHmac, timingSafeEqual } from 'crypto'
+import { isIP } from 'net'
 import { createServiceClient } from '@/lib/supabase/server'
 import { headers } from 'next/headers'
 import { CONSENT_STATEMENT, CONSENT_STATEMENT_VERSION } from '@/lib/validations/prescreen'
@@ -12,6 +13,9 @@ const FORM_VERSION = '3.0'
 // should never hit it, only a script.
 const RATE_LIMIT_WINDOW_SECONDS = 10 * 60
 const RATE_LIMIT_MAX = 6
+// If the visitor's IP address can't be read, all such submissions share one
+// larger allowance rather than going unlimited.
+const RATE_LIMIT_MAX_UNKNOWN_IP = 30
 
 // Step-one partial saves allowed per IP address (per server instance).
 const PARTIAL_LIMIT_WINDOW_MS = 10 * 60 * 1000
@@ -56,13 +60,20 @@ function dobToIso(value: unknown): string | null {
   return `${match[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
+// Prefer the headers the hosting platform sets itself and a visitor cannot
+// override, and only accept a value that is a real IP address.
 async function getClientIp(): Promise<string> {
   const headersList = await headers()
-  return (
-    headersList.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    headersList.get('x-real-ip') ||
-    'unknown'
-  )
+  const candidates = [
+    headersList.get('x-vercel-forwarded-for'),
+    headersList.get('x-real-ip'),
+    headersList.get('x-forwarded-for'),
+  ]
+  for (const value of candidates) {
+    const first = value?.split(',')[0]?.trim()
+    if (first && isIP(first)) return first
+  }
+  return 'unknown'
 }
 
 // ── Partial-lead token ──
@@ -99,7 +110,7 @@ function readLeadToken(token: unknown): string | null {
 // Counts completed intakes from this IP address. If the check itself fails we
 // let the submission through: a real intake must never be blocked by it.
 async function checkRateLimit(supabase: ServiceClient, ip: string): Promise<boolean> {
-  if (ip === 'unknown') return true
+  const limit = ip === 'unknown' ? RATE_LIMIT_MAX_UNKNOWN_IP : RATE_LIMIT_MAX
   const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_SECONDS * 1000).toISOString()
 
   const { count, error } = await supabase
@@ -113,11 +124,10 @@ async function checkRateLimit(supabase: ServiceClient, ip: string): Promise<bool
     return true
   }
 
-  return (count ?? 0) < RATE_LIMIT_MAX
+  return (count ?? 0) < limit
 }
 
 function partialSaveLimited(ip: string): boolean {
-  if (ip === 'unknown') return false
   const now = Date.now()
   const hits = (recentPartialSaves.get(ip) || []).filter((t) => now - t < PARTIAL_LIMIT_WINDOW_MS)
   if (hits.length >= PARTIAL_LIMIT_MAX) {
@@ -345,7 +355,9 @@ export async function submitPrescreen(
     let leadId: string | null = null
 
     // Finish the partial lead this browser started, if its token is genuine
-    // and the lead still exists.
+    // and the lead is still an unfinished partial. Once a lead is completed
+    // its token stops working; anything else becomes a new lead, so no
+    // submission is ever dropped.
     const existingLeadId = readLeadToken(data._partialLeadId)
 
     if (existingLeadId) {
@@ -353,6 +365,7 @@ export async function submitPrescreen(
         .from('leads')
         .update(leadValues as never)
         .eq('id', existingLeadId)
+        .eq('source', 'website-partial')
         .select('id')
 
       if (updated && updated.length > 0) {
