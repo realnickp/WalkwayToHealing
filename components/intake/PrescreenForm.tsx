@@ -104,7 +104,7 @@ export function PrescreenForm() {
 
         if (result.success) {
           localStorage.removeItem(STORAGE_KEY)
-          router.push(`/intake/success${result.submissionId ? `?id=${result.submissionId}` : ''}`)
+          router.push('/intake/success')
         } else {
           setSubmitError(result.error || 'Something went wrong. Please try again.')
           setIsSubmitting(false)

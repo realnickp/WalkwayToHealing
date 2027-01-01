@@ -416,9 +416,36 @@ export async function createLeadManual(data: {
   return { success: true, leadId: (lead as { id: string }).id }
 }
 
+// Deleting a lead also removes its activity history, so the deletion itself is
+// written to a separate table first. It records who deleted which lead and
+// when, and holds no patient details. Until supabase/migration-v3.sql has been
+// run that table does not exist; the delete still goes ahead and the event is
+// written to the server log instead.
+async function recordLeadDeletion(
+  supabase: Awaited<ReturnType<typeof createServiceClient>>,
+  staff: StaffUserRow,
+  leadIds: string[],
+  action: 'deleted' | 'bulk_deleted'
+) {
+  console.info(`[audit] lead ${action} by staff ${staff.id}: ${leadIds.join(', ')}`)
+
+  const { error } = await supabase.from('lead_deletion_log').insert(
+    leadIds.map(id => ({
+      lead_id: id,
+      staff_id: staff.id,
+      staff_name: staff.name,
+      action,
+    } as never))
+  )
+
+  if (error) console.error('Lead deletion log write failed:', error.message)
+}
+
 export async function deleteLeadAdmin(leadId: string) {
-  await requireAdmin()
+  const staff = await requireAdmin()
   const supabase = await createServiceClient()
+
+  await recordLeadDeletion(supabase, staff, [leadId], 'deleted')
 
   const { error } = await supabase.from('leads').delete().eq('id', leadId)
   if (error) throw new Error('Failed to delete lead')
@@ -435,17 +462,10 @@ export async function bulkDeleteLeads(leadIds: string[]) {
   if (leadIds.length === 0) throw new Error('No leads selected')
   const supabase = await createServiceClient()
 
+  await recordLeadDeletion(supabase, staff, leadIds, 'bulk_deleted')
+
   const { error } = await supabase.from('leads').delete().in('id', leadIds)
   if (error) throw new Error('Failed to delete leads')
-
-  await supabase.from('lead_activity_log').insert(
-    leadIds.map(id => ({
-      lead_id: id,
-      staff_id: staff.id,
-      action: 'bulk_deleted',
-      details: { count: leadIds.length },
-    } as never))
-  )
 
   revalidatePath('/dashboard/leads')
   revalidatePath('/dashboard')

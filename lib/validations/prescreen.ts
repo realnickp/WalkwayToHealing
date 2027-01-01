@@ -69,6 +69,18 @@ export const INSURANCE_TYPES = [
   { id: 'unknown', label: 'Not Sure' },
 ]
 
+// The consent wording shown on the last step of the intake form
+// (components/intake/steps/StepReviewSubmit.tsx). It is saved with every
+// submission as the record of what the person agreed to. If the wording on the
+// form changes, change it here too and bump the version.
+export const CONSENT_STATEMENT_VERSION = '2027-01'
+export const CONSENT_STATEMENT = [
+  'By submitting this form, you consent to Walkway to Healing using the information provided to coordinate care, verify insurance, and contact you regarding treatment.',
+  'Your information is protected by 42 CFR Part 2 and HIPAA. We will not share it without your written consent, except as required by law.',
+  'This form is not monitored 24/7. If you are in crisis, call 988 or 911.',
+  'I agree to the consent statement above.',
+].join(' ')
+
 // ── Step 1: About You ──
 export const aboutYouSchema = z.object({
   referralSources: z.array(z.string()).min(1, 'Please tell us how you found us'),

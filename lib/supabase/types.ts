@@ -209,6 +209,17 @@ export type LeadNoteRow = {
   note: string
 }
 
+// Record of deleted leads. Has no link back to the leads table, so the record
+// survives the delete (created by supabase/migration-v3.sql).
+export type LeadDeletionLogRow = {
+  id: string
+  created_at: string
+  lead_id: string
+  staff_id: string | null
+  staff_name: string | null
+  action: string
+}
+
 export type LeadActivityRow = {
   id: string
   lead_id: string
@@ -269,6 +280,12 @@ export interface Database {
         Row: LeadActivityRow
         Insert: Omit<LeadActivityRow, 'id' | 'created_at'>
         Update: Partial<LeadActivityRow>
+        Relationships: []
+      }
+      lead_deletion_log: {
+        Row: LeadDeletionLogRow
+        Insert: Omit<LeadDeletionLogRow, 'id' | 'created_at'>
+        Update: Partial<LeadDeletionLogRow>
         Relationships: []
       }
     }

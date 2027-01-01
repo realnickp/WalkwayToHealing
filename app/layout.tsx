@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, Playfair_Display } from 'next/font/google'
-import Script from 'next/script'
 import { headers } from 'next/headers'
+import { Analytics } from '@/components/Analytics'
 import './globals.css'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
@@ -180,19 +180,8 @@ export default async function RootLayout({
           </>
         )}
       </head>
-      <Script
-        src="https://www.googletagmanager.com/gtag/js?id=G-M6KH8CNG8Q"
-        strategy="afterInteractive"
-      />
-      <Script id="google-analytics" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-M6KH8CNG8Q');
-        `}
-      </Script>
       <body className="min-h-screen flex flex-col bg-cream">
+        <Analytics />
         {isStaffRoute ? (
           children
         ) : (

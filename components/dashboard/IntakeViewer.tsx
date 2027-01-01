@@ -33,6 +33,12 @@ const SECTION_MAP: Record<string, string> = {
   courtApptNext30: 'Court Appts (30 days)',
   courtApptDetails: 'Court Details',
   anythingElse: 'Additional Notes from Client',
+  consentGiven: 'Consent Given',
+  consentSignature: 'Consent Signature',
+  consentTimestamp: 'Consent Date & Time',
+  consentIp: 'Consent IP Address',
+  consentStatementVersion: 'Consent Wording Version',
+  consentStatement: 'Consent Wording Agreed To',
 }
 
 function formatValue(val: unknown): string {
