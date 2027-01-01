@@ -33,30 +33,43 @@ export function Analytics() {
     if (!isPrivate) setLoaded(true)
   }, [isPrivate])
 
-  // Once the script is on the page it remembers the last address it saw and
-  // reports it as the "previous page" on the next page view. So a private page
-  // must always be its own fresh page load, with no Analytics in it at all.
+  // Once the script is on a page it remembers the last address it saw and
+  // reports it as the "previous page" on the next page view. So private and
+  // public pages must never share one page load.
   //
-  // 1. Links from a public page into a private one load the page normally
-  //    instead of switching in place.
+  // 1. Any link that crosses between a public page and a private one, in
+  //    either direction, loads the page normally instead of switching in place.
   useEffect(() => {
-    if (!loaded) return
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
       if (!link || link.target === '_blank' || link.origin !== window.location.origin) return
-      if (!isPrivatePath(link.pathname)) return
+      if (isPrivatePath(link.pathname) === isPrivatePath(window.location.pathname)) return
       event.preventDefault()
       event.stopPropagation()
       window.location.assign(link.href)
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
-  }, [loaded])
+  }, [])
 
-  // 2. Safety net for any other way in (back button, a redirect in code): if a
-  //    private page is showing while the script is present, reload it clean.
+  // 2. Back and forward buttons: flip the off switch the instant the address
+  //    changes. This listener is registered before the Analytics script can
+  //    load, so it always runs first.
+  useEffect(() => {
+    const onPopState = () => {
+      ;(window as unknown as Record<string, boolean>)[`ga-disable-${GA_ID}`] = isPrivatePath(
+        window.location.pathname
+      )
+    }
+    window.addEventListener('popstate', onPopState, true)
+    return () => window.removeEventListener('popstate', onPopState, true)
+  }, [])
+
+  // 3. Safety net for any other way in (a redirect in code, the back button):
+  //    if a private page is showing while the script is present, reload it
+  //    clean.
   useEffect(() => {
     if (isPrivate && loaded) window.location.reload()
   }, [isPrivate, loaded])
