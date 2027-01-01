@@ -48,6 +48,12 @@ const nextConfig: NextConfig = {
         destination: '/about/locations',
         permanent: true,
       },
+      // Removed post: Walkway does not offer CBT
+      {
+        source: '/blog/cbt-for-addiction',
+        destination: '/blog',
+        permanent: false,
+      },
       // Catch-all for any other legacy Wix service pages
       {
         source: '/service-page/:slug*',

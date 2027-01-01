@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Heart, Brain, Users, Shield, ArrowRight } from 'lucide-react'
+import { Heart, Brain, Shield, ArrowRight } from 'lucide-react'
 import { breadcrumbSchema } from '@/lib/seo'
 import { PageHero } from '@/components/shared/PageHero'
 import { StaggerContainer, StaggerItem, AnimatedSection } from '@/components/shared/AnimatedSection'
@@ -25,12 +25,6 @@ const approaches = [
     title: 'Motivational Interviewing',
     description:
       'We don\'t push or pressure. Motivational Interviewing helps our counselors meet you where you are — exploring your own reasons for change, at your own pace. It\'s a collaborative approach that honors your autonomy.',
-  },
-  {
-    icon: Users,
-    title: 'Cognitive Behavioral Therapy (CBT)',
-    description:
-      'CBT helps identify the thoughts, patterns, and situations that contribute to substance use — and build practical tools to change them. It\'s one of the most researched and effective approaches in addiction treatment.',
   },
   {
     icon: Shield,
@@ -78,7 +72,7 @@ export default function ApproachPage() {
             </div>
           </AnimatedSection>
 
-          <StaggerContainer className="grid sm:grid-cols-2 gap-6 mb-16">
+          <StaggerContainer className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
             {approaches.map((approach) => (
               <StaggerItem key={approach.title}>
                 <div className="bg-white rounded-2xl p-7 border border-stone-100 h-full hover:border-primary-100 hover:shadow-sm transition-all">

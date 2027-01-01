@@ -43,7 +43,7 @@ const values = [
     icon: Star,
     title: 'Evidence-Based Care',
     description:
-      'Our clinical approaches are grounded in research that works — motivational interviewing, cognitive behavioral therapy, and trauma-informed care — delivered by people who genuinely care.',
+      'Our clinical approaches are grounded in research that works — motivational interviewing and trauma-informed care — delivered by people who genuinely care.',
   },
 ]
 
