@@ -1,6 +1,5 @@
 -- Walkway to Healing — Security Migration v3
--- NOT YET RUN against the live database. Review, then run once in the
--- Supabase SQL editor. Safe to run more than once.
+-- Applied to the live database on 2027-01-01. Safe to run more than once.
 --
 -- What it does:
 --   1. Creates lead_deletion_log, the lasting record of who deleted which lead.
@@ -49,6 +48,7 @@ GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;
 -- The website saves intake forms with the service role, which bypasses
 -- policies, so this only closes the door on other signed-in accounts.
 DROP POLICY IF EXISTS "System can insert intake forms" ON intake_forms;
+DROP POLICY IF EXISTS "Staff can insert intake forms" ON intake_forms;
 CREATE POLICY "Staff can insert intake forms"
   ON intake_forms FOR INSERT TO authenticated
   WITH CHECK (is_active_staff());
